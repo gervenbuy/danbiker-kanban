@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>迪特軍EV｜維修看板</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#14171A;
+    --panel:#1B1F23;
+    --panel-2:#20252A;
+    --line:#2B3138;
+    --text:#EDEFF1;
+    --muted:#8B929B;
+    --amber:#E8A33D;   /* 待報價 */
+    --violet:#9B8FE0;  /* 待預約 */
+    --teal:#45B8AC;    /* 維修中 */
+    --orange:#E08A3E;  /* 待零件 */
+    --gold:#E3C14B;    /* 待取車 */
+    --green:#4CAF7D;   /* 已完成 */
+    --red:#E2604F;     /* 已取消 */
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:'Noto Sans TC',sans-serif;}
+  ::selection{background:var(--amber);color:#14171A;}
+
+  header{
+    position:sticky;top:0;z-index:20;
+    background:linear-gradient(180deg,var(--bg) 80%,rgba(20,23,26,0));
+    padding:22px 28px 14px;
+    border-bottom:1px solid var(--line);
+    display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;
+  }
+  .brand{display:flex;align-items:baseline;gap:12px;}
+  .brand h1{
+    font-family:'Oswald',sans-serif;font-weight:700;letter-spacing:.04em;
+    font-size:26px;margin:0;text-transform:uppercase;
+  }
+  .brand .tag{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);
+    border:1px solid var(--line);padding:3px 8px;border-radius:3px;letter-spacing:.05em;
+  }
+  #clock{font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--muted);}
+
+  .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
+  #search{
+    background:var(--panel);border:1px solid var(--line);color:var(--text);
+    padding:9px 12px;border-radius:6px;font-size:13px;width:200px;font-family:'Noto Sans TC',sans-serif;
+  }
+  #search:focus{outline:none;border-color:var(--amber);}
+  #refreshBtn{
+    background:var(--panel);border:1px solid var(--line);color:var(--muted);
+    padding:9px 14px;border-radius:6px;font-size:12px;cursor:pointer;font-family:'IBM Plex Mono',monospace;
+  }
+  #refreshBtn:hover{color:var(--text);border-color:var(--amber);}
+
+  #statusLine{
+    padding:8px 28px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);
+    border-bottom:1px dashed var(--line);
+  }
+  #statusLine.err{color:var(--red);}
+
+  main{padding:20px 24px 60px;}
+  .board{
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;
+    align-items:start;
+  }
+  @media(max-width:1100px){.board{grid-template-columns:repeat(2,minmax(0,1fr));}}
+  @media(max-width:620px){.board{grid-template-columns:1fr;}}
+
+  .col{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:80px;}
+  .col-head{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:12px 14px;border-bottom:1px solid var(--line);
+  }
+  .col-head h2{
+    font-family:'Oswald',sans-serif;font-size:14px;letter-spacing:.06em;
+    text-transform:uppercase;margin:0;display:flex;align-items:center;gap:8px;
+  }
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block;}
+  .count{
+    font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--muted);
+    background:var(--panel-2);padding:2px 8px;border-radius:20px;
+  }
+  .col-body{padding:12px;display:flex;flex-direction:column;gap:12px;}
+  .empty{color:var(--muted);font-size:12px;text-align:center;padding:20px 6px;font-family:'IBM Plex Mono',monospace;}
+
+  /* --- signature: work-order hang tag --- */
+  .card{
+    position:relative;background:var(--panel-2);border:1px solid var(--line);
+    border-radius:8px;padding:14px 14px 12px;overflow:hidden;
+    transition:border-color .15s, transform .15s;
+  }
+  .card:hover{border-color:var(--edge,var(--amber));transform:translateY(-1px);}
+  .card::before{ /* punch hole */
+    content:"";position:absolute;top:14px;left:14px;width:8px;height:8px;
+    border-radius:50%;background:var(--bg);border:1px solid var(--line);
+  }
+  .card::after{ /* perforation line */
+    content:"";position:absolute;left:0;right:0;top:38px;height:0;
+    border-top:1px dashed var(--line);
+  }
+  .card-top{display:flex;justify-content:space-between;align-items:flex-start;padding-left:20px;margin-bottom:14px;}
+  .no{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);letter-spacing:.03em;}
+  .badge{
+    font-family:'IBM Plex Mono',monospace;font-size:10px;padding:2px 7px;border-radius:20px;
+    color:#14171A;font-weight:600;white-space:nowrap;
+  }
+  .title{font-size:14.5px;font-weight:700;margin:0 0 6px;line-height:1.4;padding-left:2px;}
+  .item{font-size:12.5px;color:var(--muted);line-height:1.5;margin:0 0 10px;padding-left:2px;
+    display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+  .meta{display:flex;flex-wrap:wrap;gap:6px 12px;padding-left:2px;font-size:11.5px;color:var(--muted);}
+  .meta span.price{font-family:'IBM Plex Mono',monospace;color:var(--text);}
+  .meta .paid{color:var(--green);}
+
+  footer{padding:20px 28px 40px;color:var(--muted);font-size:11px;font-family:'IBM Plex Mono',monospace;text-align:center;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>迪特軍EV · 維修看板</h1>
+    <span class="tag">DITEJUN EV / WORK ORDERS</span>
+  </div>
+  <div class="controls">
+    <input id="search" type="text" placeholder="搜尋客戶／車型／電話…">
+    <button id="refreshBtn">⟳ 重新整理</button>
+    <span id="clock"></span>
+  </div>
+</header>
+
+<div id="statusLine">載入中…</div>
+
+<main>
+  <div class="board" id="board"></div>
+</main>
+
+<footer>迪特軍EV 內部工作看板 · 資料來源 Notion（唯讀）</footer>
+
+<script>
+/* ------------------------------------------------------------------
+   設定：把下面 API_URL 換成你部署好的 Google Apps Script Web App 網址
+   （見附上的 Code.gs 部署說明）。在還沒接上真實資料源前，
+   會自動顯示下方的 SAMPLE_DATA 作為示範。
+------------------------------------------------------------------- */
+const CONFIG = {
+  API_URL: "PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE",
+  REFRESH_MS: 5 * 60 * 1000
+};
+
+const STATUS_META = {
+  "待報價": {color:"var(--amber)", group:"待處理"},
+  "待預約": {color:"var(--violet)", group:"待處理"},
+  "維修中": {color:"var(--teal)", group:"進行中"},
+  "待零件": {color:"var(--orange)", group:"進行中"},
+  "待取車": {color:"var(--gold)", group:"待取車"},
+  "已完成": {color:"var(--green)", group:"已完成"},
+  "已取消": {color:"var(--red)", group:"已完成"}
+};
+const GROUPS = ["待處理","進行中","待取車","已完成"];
+
+// 示範資料（實際串接後會被 Notion 即時資料取代）
+const SAMPLE_DATA = [
+  {no:38, title:"何浚維｜D18w 實心胎更換（到府）", status:"待報價", item:"D18w 實心胎更換，費用1700元，需備兩胎，明日下午3-5點到府施作", price:1700, paid:false},
+  {no:37, title:"Double K｜九號實心胎更換", status:"待預約", item:"九號輪胎更換實心胎", price:1700, paid:false},
+  {no:33, title:"0913105029｜E2 Pro 故障碼 E18", status:"待報價", item:"E2 Pro 滑板車，故障碼：E18", price:null, paid:false},
+  {no:32, title:"Jimmy｜到府取車（外借藍色X7歸還）", status:"待取車", item:"明日下午14:00到府取車，地點：台中九德捷運站", price:null, paid:false},
+  {no:27, title:"李哲誠｜D18W 更換實心胎", status:"維修中", item:"更換實心胎 x2，單價 $1500/胎", price:3000, paid:true},
+  {no:23, title:"鍾秉融 Benson｜平衡車電池問題", status:"待零件", item:"平衡車電池問題，需更換電池，已下單採購中", price:null, paid:false},
+  {no:30, title:"石小姐｜藍色 5.5 inch 面板維修", status:"待取車", item:"面板維修完成，晚上取車", price:1600, paid:false},
+  {no:29, title:"龔秀娟｜S3 Pro 輪胎破損更換", status:"已完成", item:"輪胎破損，後輪+前輪更換", price:1200, paid:true},
+  {no:26, title:"烽｜HX X8 無法開機", status:"已完成", item:"控制機 $2400 + 儀表 $1600 更換", price:4000, paid:true}
+];
+
+let allOrders = [];
+
+function renderClock(){
+  const el = document.getElementById('clock');
+  const now = new Date();
+  el.textContent = now.toLocaleString('zh-TW', {hour12:false});
+}
+setInterval(renderClock, 1000); renderClock();
+
+function escapeHtml(s){
+  return (s ?? "").toString().replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function fmtPrice(p){
+  if(p === null || p === undefined || p === "") return "未報價";
+  return "$" + Number(p).toLocaleString();
+}
+
+function render(orders){
+  const board = document.getElementById('board');
+  board.innerHTML = "";
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  const filtered = q
+    ? orders.filter(o => (o.title + " " + (o.item||"")).toLowerCase().includes(q))
+    : orders;
+
+  GROUPS.forEach(group => {
+    const items = filtered.filter(o => (STATUS_META[o.status]?.group || "其他") === group);
+    const col = document.createElement('div');
+    col.className = 'col';
+    col.innerHTML = `
+      <div class="col-head">
+        <h2>${group}</h2>
+        <span class="count">${items.length}</span>
+      </div>
+      <div class="col-body">
+        ${items.length === 0 ? '<div class="empty">— 無資料 —</div>' : items.map(cardHtml).join('')}
+      </div>`;
+    board.appendChild(col);
+  });
+}
+
+function cardHtml(o){
+  const meta = STATUS_META[o.status] || {color:"var(--muted)"};
+  return `
+    <div class="card" style="--edge:${meta.color}">
+      <div class="card-top">
+        <span class="no">工單 #${o.no ?? '—'}</span>
+        <span class="badge" style="background:${meta.color}">${escapeHtml(o.status)}</span>
+      </div>
+      <p class="title">${escapeHtml(o.title)}</p>
+      <p class="item">${escapeHtml(o.item)}</p>
+      <div class="meta">
+        <span class="price">${fmtPrice(o.price)}</span>
+        ${o.paid ? '<span class="paid">已收款</span>' : ''}
+      </div>
+    </div>`;
+}
+
+async function loadData(){
+  const statusLine = document.getElementById('statusLine');
+  if(!CONFIG.API_URL || CONFIG.API_URL.startsWith("PASTE_")){
+    statusLine.textContent = "⚠ 尚未連接後端 — 目前顯示示範資料，請依 Code.gs 說明部署後填入 API_URL";
+    statusLine.classList.add('err');
+    allOrders = SAMPLE_DATA;
+    render(allOrders);
+    return;
+  }
+  try{
+    statusLine.textContent = "更新中…";
+    statusLine.classList.remove('err');
+    const res = await fetch(CONFIG.API_URL);
+    if(!res.ok) throw new Error("HTTP " + res.status);
+    const data = await res.json();
+    allOrders = data.orders || data;
+    render(allOrders);
+    statusLine.textContent = "最後更新：" + new Date().toLocaleTimeString('zh-TW', {hour12:false});
+  }catch(err){
+    statusLine.textContent = "⚠ 無法連接後端（" + err.message + "）— 顯示示範資料";
+    statusLine.classList.add('err');
+    allOrders = SAMPLE_DATA;
+    render(allOrders);
+  }
+}
+
+document.getElementById('search').addEventListener('input', () => render(allOrders));
+document.getElementById('refreshBtn').addEventListener('click', loadData);
+setInterval(loadData, CONFIG.REFRESH_MS);
+loadData();
+</script>
+</body>
+</html>
