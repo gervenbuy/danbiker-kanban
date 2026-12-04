@@ -1,346 +1,177 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-Hant">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>迪特軍EV｜維修看板</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>迪特軍EV｜維修工單工作台</title>
 <style>
-  :root{
-    --bg:#14171A;
-    --panel:#1B1F23;
-    --panel-2:#20252A;
-    --line:#2B3138;
-    --text:#EDEFF1;
-    --muted:#8B929B;
-    --amber:#E8A33D;   /* 待報價 */
-    --violet:#9B8FE0;  /* 待預約 */
-    --teal:#45B8AC;    /* 維修中 */
-    --orange:#E08A3E;  /* 待零件 */
-    --gold:#E3C14B;    /* 待取車 */
-    --green:#4CAF7D;   /* 已完成 */
-    --red:#E2604F;     /* 已取消 */
-  }
-  *{box-sizing:border-box;}
-  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:'Noto Sans TC',sans-serif;}
-  ::selection{background:var(--amber);color:#14171A;}
-
-  header{
-    position:sticky;top:0;z-index:20;
-    background:linear-gradient(180deg,var(--bg) 80%,rgba(20,23,26,0));
-    padding:22px 28px 14px;
-    border-bottom:1px solid var(--line);
-    display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;justify-content:space-between;
-  }
-  .brand{display:flex;align-items:baseline;gap:12px;}
-  .brand h1{
-    font-family:'Oswald',sans-serif;font-weight:700;letter-spacing:.04em;
-    font-size:26px;margin:0;text-transform:uppercase;
-  }
-  .brand .tag{
-    font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);
-    border:1px solid var(--line);padding:3px 8px;border-radius:3px;letter-spacing:.05em;
-  }
-  #clock{font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--muted);}
-
-  .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;}
-  #search{
-    background:var(--panel);border:1px solid var(--line);color:var(--text);
-    padding:9px 12px;border-radius:6px;font-size:13px;width:200px;font-family:'Noto Sans TC',sans-serif;
-  }
-  #search:focus{outline:none;border-color:var(--amber);}
-  #refreshBtn{
-    background:var(--panel);border:1px solid var(--line);color:var(--muted);
-    padding:9px 14px;border-radius:6px;font-size:12px;cursor:pointer;font-family:'IBM Plex Mono',monospace;
-  }
-  #refreshBtn:hover{color:var(--text);border-color:var(--amber);}
-
-  #statusLine{
-    padding:8px 28px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);
-    border-bottom:1px dashed var(--line);
-  }
-  #statusLine.err{color:var(--red);}
-
-  #kpiBar{
-    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;
-    padding:16px 24px 4px;
-  }
-  @media(max-width:760px){#kpiBar{grid-template-columns:repeat(2,minmax(0,1fr));}}
-  .kpi{
-    background:var(--panel);border:1px solid var(--line);border-radius:10px;
-    padding:14px 16px;
-  }
-  .kpi .label{font-size:11px;color:var(--muted);font-family:'IBM Plex Mono',monospace;letter-spacing:.03em;margin-bottom:6px;}
-  .kpi .value{font-family:'Oswald',sans-serif;font-size:26px;font-weight:600;letter-spacing:.01em;}
-  .kpi .sub{font-size:11px;color:var(--muted);margin-top:4px;}
-  .kpi.accent .value{color:var(--green);}
-  .kpi.warn .value{color:var(--amber);}
-
-  main{padding:20px 24px 60px;}
-  .board{
-    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;
-    align-items:start;
-  }
-  @media(max-width:1100px){.board{grid-template-columns:repeat(2,minmax(0,1fr));}}
-  @media(max-width:620px){.board{grid-template-columns:1fr;}}
-
-  .col{background:var(--panel);border:1px solid var(--line);border-radius:10px;min-height:80px;}
-  .col-head{
-    display:flex;justify-content:space-between;align-items:center;
-    padding:12px 14px;border-bottom:1px solid var(--line);
-  }
-  .col-head h2{
-    font-family:'Oswald',sans-serif;font-size:14px;letter-spacing:.06em;
-    text-transform:uppercase;margin:0;display:flex;align-items:center;gap:8px;
-  }
-  .dot{width:9px;height:9px;border-radius:50%;display:inline-block;}
-  .count{
-    font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--muted);
-    background:var(--panel-2);padding:2px 8px;border-radius:20px;
-  }
-  .col-body{padding:12px;display:flex;flex-direction:column;gap:12px;}
-  .empty{color:var(--muted);font-size:12px;text-align:center;padding:20px 6px;font-family:'IBM Plex Mono',monospace;}
-
-  /* --- signature: work-order hang tag --- */
-  .card{
-    position:relative;background:var(--panel-2);border:1px solid var(--line);
-    border-radius:8px;padding:14px 14px 12px;overflow:hidden;
-    transition:border-color .15s, transform .15s;
-  }
-  .card:hover{border-color:var(--edge,var(--amber));transform:translateY(-1px);}
-  .card::before{ /* punch hole */
-    content:"";position:absolute;top:14px;left:14px;width:8px;height:8px;
-    border-radius:50%;background:var(--bg);border:1px solid var(--line);
-  }
-  .card::after{ /* perforation line */
-    content:"";position:absolute;left:0;right:0;top:38px;height:0;
-    border-top:1px dashed var(--line);
-  }
-  .card-top{display:flex;justify-content:space-between;align-items:flex-start;padding-left:20px;margin-bottom:14px;}
-  .no{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted);letter-spacing:.03em;}
-  .badge{
-    font-family:'IBM Plex Mono',monospace;font-size:10px;padding:2px 7px;border-radius:20px;
-    color:#14171A;font-weight:600;white-space:nowrap;
-  }
-  .title{font-size:14.5px;font-weight:700;margin:0 0 6px;line-height:1.4;padding-left:2px;}
-  .item{font-size:12.5px;color:var(--muted);line-height:1.5;margin:0 0 10px;padding-left:2px;
-    display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
-  .meta{display:flex;flex-wrap:wrap;gap:6px 12px;padding-left:2px;font-size:11.5px;color:var(--muted);}
-  .meta span.price{font-family:'IBM Plex Mono',monospace;color:var(--text);}
-  .meta .paid{color:var(--green);}
-
-  footer{padding:20px 28px 40px;color:var(--muted);font-size:11px;font-family:'IBM Plex Mono',monospace;text-align:center;}
+:root{color-scheme:dark;--bg:#121517;--panel:#1d2226;--line:#394249;--text:#f5f6f6;--muted:#b7c2c9;--accent:#ffc079;--bad:#ffd2c9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.55 system-ui,"Noto Sans TC",sans-serif}button,select,input{font:inherit;color:inherit}button,select,input:not([type=file]){background:#22292e;border:1px solid var(--line);border-radius:.6rem;padding:.55rem .75rem;min-height:44px}button{cursor:pointer}button:hover{border-color:var(--accent)}:focus-visible{outline:2px solid var(--accent);outline-offset:2px}[hidden]{display:none!important}
+.wrap{width:min(1280px,calc(100% - 2rem));margin:auto}header{background:#1a1e21;border-bottom:1px solid var(--line);padding:1.4rem 0}h1{font-size:clamp(1.45rem,4vw,2rem);margin:.15rem 0}p{margin:.35rem 0}.brand{color:var(--accent);letter-spacing:.14em;font-size:.85rem;font-weight:700}.muted{color:var(--muted)}.notice{padding:.8rem 1rem;margin:1rem 0;border:1px solid var(--line);border-radius:.7rem;background:#1a1f23}.notice.error{color:var(--bad)}.notice.demo{border-color:#a76d35;color:#ffe0bc}.row,.tools{display:flex;gap:.65rem;flex-wrap:wrap;align-items:center}.tools{margin-top:1rem}.tools label{font-size:.92rem}.file{display:block;max-width:100%;margin-top:.3rem}.filters{padding:1rem;border:1px solid var(--line);border-radius:.8rem;background:#191e22;margin:1rem 0;display:grid;grid-template-columns:minmax(12rem,2fr) repeat(3,minmax(8rem,1fr));gap:.75rem}.filters label{display:grid;gap:.25rem;color:var(--muted);font-size:.88rem}.filters input,.filters select{width:100%;min-width:0}
+.metrics{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:.55rem}.metric{text-align:left;background:var(--panel);padding:.65rem .75rem;min-height:76px}.metric strong{display:block;font-size:1.4rem}.metric[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}.metric span{display:block;font-size:.84rem}.results{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem;flex-wrap:wrap;margin:1.2rem 0 .55rem}.results h2{margin:0;font-size:1.15rem}.list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem}.card{background:var(--panel);padding:.9rem 1rem;border:1px solid var(--line);border-radius:.8rem;min-width:0;overflow-wrap:anywhere}.card h3{font-size:1.05rem;line-height:1.4;margin:.5rem 0}.tag{display:inline-block;border:1px solid #65717a;border-radius:999px;padding:.15rem .55rem;font-size:.82rem}.tag.wait{color:#ffd198;border-color:#966432}.tag.active{color:#acebdc;border-color:#428b7a}.tag.closed{color:var(--muted)}.next{padding:.45rem .60rem;background:#2c2922;border-radius:.45rem;margin-top:.55rem}.next b{color:var(--accent)}summary{color:var(--muted);cursor:pointer;padding:.55rem 0 .1rem}.details{white-space:pre-wrap}.empty{padding:1.25rem;border:1px dashed var(--line);border-radius:.65rem;color:var(--muted)}footer{padding:1.5rem 0;color:var(--muted);font-size:.85rem}
+@media(max-width:780px){.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}.filters{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:540px){.wrap{width:calc(100% - 1.25rem)}.list{grid-template-columns:1fr}.filters .search{grid-column:span 2}}
 </style>
 </head>
 <body>
-
-<header>
-  <div class="brand">
-    <h1>迪特軍EV · 維修看板</h1>
-    <span class="tag">DITEJUN EV / WORK ORDERS</span>
-  </div>
-  <div class="controls">
-    <input id="search" type="text" placeholder="搜尋客戶／車型／電話…">
-    <button id="refreshBtn">⟳ 重新整理</button>
-    <span id="clock"></span>
-  </div>
-</header>
-
-<div id="statusLine">載入中…</div>
-
-<div id="kpiBar"></div>
-
-<main>
-  <div class="board" id="board"></div>
+<header><div class="wrap">
+<div class="brand">迪特軍 EV · WORK ORDERS</div>
+<h1>維修工單工作台</h1>
+<p class="muted">先看未結案、卡在哪，再確認下一步。</p>
+</div></header>
+<main class="wrap">
+<div id="notice" class="notice" role="status" aria-live="polite">尚未載入工單。</div>
+<div class="tools">
+<label for="import">開啟 Notion 匯出的 CSV 或工單 JSON<input id="import" class="file" type="file" accept=".csv,.json,text/csv,application/json"></label>
+<button id="demo" type="button">看虛構範例</button><button id="clear" type="button" hidden>清除資料</button>
+</div>
+<p class="muted">匯入內容只留在這個分頁，不上傳、不保存；關閉或重整即清除。</p>
+<div id="workspace" hidden>
+<nav class="metrics" id="metrics" aria-label="按狀態快速篩選"></nav>
+<form class="filters" id="filters">
+<label class="search">搜尋工單、關鍵字、車型<input id="q" type="search" placeholder="例如：#1038、X9、換胎" autocomplete="off"></label>
+<label>狀態<select id="status"></select></label>
+<label>負責人<select id="owner"></select></label>
+<label>排序<select id="sort"><option value="action">跟進優先</option><option value="recent">最近更新</option><option value="number">工單編號（大到小）</option></select></label>
+</form>
+<div class="results"><h2>工單清單</h2><span class="muted" id="count" aria-live="polite"></span></div>
+<div class="list" id="list" aria-label="工單清單"></div><p class="empty" id="empty" hidden></p>
+</div>
 </main>
-
-<footer>迪特軍EV 內部工作看板 · 資料來源 Notion（唯讀）</footer>
-
+<footer class="wrap">團隊唯讀檢視 · 不會回寫 Notion 或修改原工單</footer>
 <script>
-/* ------------------------------------------------------------------
-   設定：把下面 API_URL 換成你部署好的 Google Apps Script Web App 網址
-   （見附上的 Code.gs 部署說明）。在還沒接上真實資料源前，
-   會自動顯示下方的 SAMPLE_DATA 作為示範。
-------------------------------------------------------------------- */
-const CONFIG = {
-  API_URL: "https://script.google.com/macros/s/AKfycbzXLnaV9FoblXf-Uxau4GaHC5hUKE2eGp8dACw2IvSv_M0TqokBeLpJo9fbMb48p94/exec",
-  REFRESH_MS: 5 * 60 * 1000
-};
-
-const STATUS_META = {
-  "待報價": {color:"var(--amber)", group:"待處理"},
-  "待預約": {color:"var(--violet)", group:"待處理"},
-  "維修中": {color:"var(--teal)", group:"進行中"},
-  "待零件": {color:"var(--orange)", group:"進行中"},
-  "待取車": {color:"var(--gold)", group:"待取車"},
-  "已完成": {color:"var(--green)", group:"已完成"},
-  "已取消": {color:"var(--red)", group:"已完成"}
-};
-const GROUPS = ["待處理","進行中","待取車","已完成"];
-
-// 示範資料（實際串接後會被 Notion 即時資料取代）
-const SAMPLE_DATA = [
-  {no:38, title:"何浚維｜D18w 實心胎更換（到府）", status:"待報價", item:"D18w 實心胎更換，費用1700元，需備兩胎，明日下午3-5點到府施作", price:1700, paid:false},
-  {no:37, title:"Double K｜九號實心胎更換", status:"待預約", item:"九號輪胎更換實心胎", price:1700, paid:false},
-  {no:33, title:"0913105029｜E2 Pro 故障碼 E18", status:"待報價", item:"E2 Pro 滑板車，故障碼：E18", price:null, paid:false},
-  {no:32, title:"Jimmy｜到府取車（外借藍色X7歸還）", status:"待取車", item:"明日下午14:00到府取車，地點：台中九德捷運站", price:null, paid:false},
-  {no:27, title:"李哲誠｜D18W 更換實心胎", status:"維修中", item:"更換實心胎 x2，單價 $1500/胎", price:3000, paid:true},
-  {no:23, title:"鍾秉融 Benson｜平衡車電池問題", status:"待零件", item:"平衡車電池問題，需更換電池，已下單採購中", price:null, paid:false},
-  {no:30, title:"石小姐｜藍色 5.5 inch 面板維修", status:"待取車", item:"面板維修完成，晚上取車", price:1600, paid:false},
-  {no:29, title:"龔秀娟｜S3 Pro 輪胎破損更換", status:"已完成", item:"輪胎破損，後輪+前輪更換", price:1200, paid:true},
-  {no:26, title:"烽｜HX X8 無法開機", status:"已完成", item:"控制機 $2400 + 儀表 $1600 更換", price:4000, paid:true}
+'use strict';
+const el=id=>document.getElementById(id);
+const cfg=new Map([
+ ['待報價',['確認故障與費用，再聯繫報價','wait',2]],
+ ['待預約',['聯繫確認送修時間','wait',3]],
+ ['維修中',['確認維修進度並記錄測試結果','active',5]],
+ ['待零件',['確認零件到貨時間','wait',4]],
+ ['待取車',['通知取車並確認交車安排','wait',1]],
+ ['已完成',['工單已完成','closed',7]],
+ ['已取消',['工單已取消','closed',8]],
+ ['未分類',['確認工單狀態並分派後續','wait',0]]
+]);
+const quick=[['open','未結案'],['pending','待報價／預約'],['維修中','維修中'],['待零件','待零件'],['待取車','待取車'],['closed','已結案']];
+const example=[
+ {no:1038,title:'D18W｜前輪更換',status:'待報價',item:'檢查輪胎磨耗，確認零件尺寸。',owner:'示範技師 A',nextAction:'核對前輪規格後提供報價'},
+ {no:1037,title:'X9｜異音檢查',status:'待預約'},
+ {no:1036,title:'X11｜充電異常',status:'維修中',owner:'示範技師 B'},
+ {no:1035,title:'V1｜更換外胎',status:'待零件'},
+ {no:1034,title:'Lite-3｜保養完成',status:'待取車'},
+ {no:1033,title:'X9｜煞車調整',status:'已完成'},
+ {no:1032,title:'V1｜新增待確認項目',status:'待確認'}
 ];
-
-let allOrders = [];
-
-function renderClock(){
-  const el = document.getElementById('clock');
-  const now = new Date();
-  el.textContent = now.toLocaleString('zh-TW', {hour12:false});
+const keys={
+ no:['no','工單編號','工單號碼','工單號','編號','ID'], title:['title','名稱','標題','工單名稱','工單','車型','案件名稱','維修工單'],
+ status:['status','狀態','進度','維修狀態','工單狀態'], item:['item','維修項目','維修內容','問題描述','事項','備註','說明','內容'],
+ owner:['owner','assignee','負責人','技師','經手人'], nextAction:['nextAction','下一步','待辦事項','待辦','後續處理'],
+ date:['updatedAt','lastEditedTime','最後更新時間','最後更新','更新時間','更新日期','date','日期']
+};
+let orders=[], mode='';
+function normalize(row){
+ const values=new Map(Object.entries(row).map(([k,v])=>[k.replace(/^\uFEFF/,'').trim().toLowerCase(),String(v??'').trim()]));
+ const result={};for(const [k,aliases] of Object.entries(keys))result[k]=aliases.map(a=>values.get(a.toLowerCase())).find(Boolean)||'';
+ const original=result.status;
+ result.status=cfg.has(original)?original:'未分類';
+ result.otherStatus=result.status==='未分類'&&original!=='未分類'?original:'';
+ result.ts=Date.parse(result.date)||0;
+ return result;
 }
-setInterval(renderClock, 1000); renderClock();
-
-function escapeHtml(s){
-  return (s ?? "").toString().replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function parseCSV(raw){
+ let rows=[],row=[],field='',quoted=false,afterQuote=false;
+ const endField=()=>{row.push(field);field='';afterQuote=false};
+ const endRow=()=>{endField();if(row.some(s=>s.trim()))rows.push(row);row=[]};
+ for(let i=0;i<raw.length;i++){
+  const c=raw[i];
+  if(quoted){if(c==='"'){if(raw[i+1]==='"'){field+='"';i++}else{quoted=false;afterQuote=true}}else field+=c;continue}
+  if(c===',' ){endField();continue}
+  if(c==='\r'||c==='\n'){if(c==='\r'&&raw[i+1]==='\n')i++;endRow();continue}
+  if(afterQuote&&/\s/.test(c))continue;
+  if(afterQuote||(c==='"'&&field))throw Error('CSV 欄位引號格式不正確。');
+  if(c==='"')quoted=true;else field+=c;
+ }
+ if(quoted)throw Error('CSV 有未關閉的引號。');
+ if(row.length||field||afterQuote)endRow();
+ if(!rows.length)throw Error('CSV 沒有欄位。');
+ const head=rows.shift().map(v=>v.trim());const normalized=head.map(x=>x.toLowerCase());
+ if(new Set(normalized).size!==head.length)throw Error('CSV 有重複欄位名稱。');
+ if(![...keys.no,...keys.title,...keys.item].some(k=>normalized.includes(k.toLowerCase())))throw Error('找不到工單編號、名稱或維修項目欄位。');
+ return rows.map(r=>{if(r.length!==head.length)throw Error('CSV 資料列與欄位數量不符。');return Object.fromEntries(head.map((h,i)=>[h,r[i]]))});
 }
-
-function fmtPrice(p){
-  if(p === null || p === undefined || p === "") return "未報價";
-  return "$" + Number(p).toLocaleString();
+function parseFile(raw,name){
+ const data=raw.replace(/^\uFEFF/,'');
+ if(!/\.json$/i.test(name))return parseCSV(data);
+ const payload=JSON.parse(data);
+ const rows=Array.isArray(payload)?payload:payload?.orders;
+ if(!Array.isArray(rows)||rows.some(r=>!r||Array.isArray(r)||typeof r!=='object'))throw Error('JSON 需含有工單陣列，或 orders 欄位。');
+ if(rows.length&&!rows.some(row=>Object.keys(row).some(k=>[...keys.no,...keys.title,...keys.item].some(a=>a.toLowerCase()===k.trim().toLowerCase()))))throw Error('JSON 找不到可識別的工單欄位。');
+ return rows;
 }
-
-function renderKPI(orders){
-  const kpiBar = document.getElementById('kpiBar');
-  const now = new Date();
-  const inThisMonth = (d) => {
-    if(!d) return false;
-    const dt = new Date(d);
-    return dt.getFullYear() === now.getFullYear() && dt.getMonth() === now.getMonth();
-  };
-
-  const completed = orders.filter(o => o.status === '已完成');
-  const completedThisMonth = completed.filter(o => inThisMonth(o.date));
-  const undated = completed.filter(o => !o.date).length;
-
-  const revenueThisMonth = completedThisMonth.reduce((s,o) => s + (Number(o.price)||0), 0);
-  const unpaidThisMonth = completedThisMonth.filter(o => !o.paid)
-    .reduce((s,o) => s + (Number(o.price)||0), 0);
-
-  const priced = completedThisMonth.filter(o => o.price);
-  const avgTicket = priced.length ? Math.round(revenueThisMonth / priced.length) : 0;
-
-  const openStatuses = ['待報價','待預約','維修中','待零件','待取車'];
-  const pipeline = orders.filter(o => openStatuses.includes(o.status));
-  const pipelineValue = pipeline.filter(o => o.price).reduce((s,o) => s + Number(o.price), 0);
-  const pipelineNoQuote = pipeline.filter(o => !o.price).length;
-
-  const monthLabel = (now.getMonth()+1) + '月';
-
-  kpiBar.innerHTML = `
-    <div class="kpi accent">
-      <div class="label">${monthLabel}已完成工單</div>
-      <div class="value">${completedThisMonth.length} 件</div>
-      <div class="sub">${undated ? `另有 ${undated} 件已完成單缺日期，未計入` : '&nbsp;'}</div>
-    </div>
-    <div class="kpi accent">
-      <div class="label">${monthLabel}營業額</div>
-      <div class="value">$${revenueThisMonth.toLocaleString()}</div>
-      <div class="sub">${unpaidThisMonth ? `其中未收款 $${unpaidThisMonth.toLocaleString()}` : '已全數收款'}</div>
-    </div>
-    <div class="kpi">
-      <div class="label">平均客單價</div>
-      <div class="value">${avgTicket ? '$'+avgTicket.toLocaleString() : '—'}</div>
-      <div class="sub">依 ${priced.length} 筆有報價之完成單估算</div>
-    </div>
-    <div class="kpi warn">
-      <div class="label">未結案潛在營收</div>
-      <div class="value">$${pipelineValue.toLocaleString()}</div>
-      <div class="sub">${pipelineNoQuote ? `另有 ${pipelineNoQuote} 件尚未報價` : '&nbsp;'}</div>
-    </div>`;
+function closed(o){return o.status==='已完成'||o.status==='已取消'}
+function matches(o,s){
+ if(s==='all')return true;if(s==='open')return !closed(o);if(s==='closed')return closed(o);
+ if(s==='pending')return o.status==='待預約'||o.status==='待報價';return o.status===s;
 }
-
-function render(orders){
-  const board = document.getElementById('board');
-  board.innerHTML = "";
-  const q = document.getElementById('search').value.trim().toLowerCase();
-  const filtered = q
-    ? orders.filter(o => (o.title + " " + (o.item||"")).toLowerCase().includes(q))
-    : orders;
-
-  GROUPS.forEach(group => {
-    const items = filtered.filter(o => (STATUS_META[o.status]?.group || "其他") === group);
-    const col = document.createElement('div');
-    col.className = 'col';
-    col.innerHTML = `
-      <div class="col-head">
-        <h2>${group}</h2>
-        <span class="count">${items.length}</span>
-      </div>
-      <div class="col-body">
-        ${items.length === 0 ? '<div class="empty">— 無資料 —</div>' : items.map(cardHtml).join('')}
-      </div>`;
-    board.appendChild(col);
-  });
+function node(tag,str,cls){const n=document.createElement(tag);if(str!==undefined)n.textContent=str;if(cls)n.className=cls;return n}
+function options(id,entries){el(id).replaceChildren(...entries.map(([value,label])=>{const o=node('option',label);o.value=value;return o}))}
+function activate(rows,label){
+ const parsed=rows.map(normalize).filter(o=>o.no||o.title||o.item);
+ orders=parsed;mode=label;el('workspace').hidden=false;el('clear').hidden=false;
+ el('q').value='';el('sort').value='action';
+ options('status',[['open','未結案'],['pending','待報價／預約'],['all','全部'],['closed','已結案'],...[...cfg.keys()].map(s=>[s,s])]);
+ const owners=[...new Set(orders.map(o=>o.owner).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'zh-Hant'));
+ options('owner',[['','全部負責人'],['u','未填負責人'],...owners.map((o,i)=>['p:'+i,o])]);
+ notice(label==='demo'?'虛構示範：以下不是目前工單。':'已從本機載入 '+orders.length+' 筆工單。這是匯出當下的快照，不會即時更新。',label==='demo'?'demo':'');
+ render();
 }
-
-function cardHtml(o){
-  const meta = STATUS_META[o.status] || {color:"var(--muted)"};
-  return `
-    <div class="card" style="--edge:${meta.color}">
-      <div class="card-top">
-        <span class="no">工單 #${o.no ?? '—'}</span>
-        <span class="badge" style="background:${meta.color}">${escapeHtml(o.status)}</span>
-      </div>
-      <p class="title">${escapeHtml(o.title)}</p>
-      <p class="item">${escapeHtml(o.item)}</p>
-      <div class="meta">
-        <span class="price">${fmtPrice(o.price)}</span>
-        ${o.paid ? '<span class="paid">已收款</span>' : ''}
-      </div>
-    </div>`;
+function notice(msg,kind=''){el('notice').className='notice '+kind;el('notice').textContent=msg}
+function render(){
+ const q=el('q').value.trim().toLowerCase().replace(/^#\s*/,'');const s=el('status').value;
+ const owner=el('owner').selectedOptions[0]?.textContent;const ownerValue=el('owner').value;
+ const filtered=orders.filter(o=>matches(o,s)&&(!ownerValue||(ownerValue==='u'?!o.owner:o.owner===owner))&&(!q||[o.no,o.title,o.item,o.otherStatus,o.nextAction].some(x=>x.toLowerCase().includes(q))));
+ const noCompare=(a,b)=>b.no.localeCompare(a.no,'zh-Hant',{numeric:true});
+ const sort=el('sort').value;
+ filtered.sort((a,b)=>sort==='recent'?b.ts-a.ts||noCompare(a,b):sort==='number'?noCompare(a,b):Number(closed(a))-Number(closed(b))||Number(!a.nextAction)-Number(!b.nextAction)||cfg.get(a.status)[2]-cfg.get(b.status)[2]||noCompare(a,b));
+ el('count').textContent='顯示 '+filtered.length+'／'+orders.length+' 筆';
+ el('empty').hidden=filtered.length>0;el('empty').textContent=orders.length?'沒有符合的工單，試著切換狀態或清除搜尋。':'這份檔案沒有工單。';
+ const metrics=[...el('metrics').children];
+ if(!metrics.length){
+  for(const [key,label] of quick){const button=node('button',undefined,'metric');button.type='button';button.dataset.status=key;
+   button.append(node('strong','0'),node('span',label));
+   button.addEventListener('click',()=>{el('status').value=(el('status').value===key&&key!=='open')?'open':key;render()});el('metrics').append(button)}
+ }
+ for(const button of el('metrics').children){const key=button.dataset.status;button.firstElementChild.textContent=orders.filter(o=>matches(o,key)).length;button.setAttribute('aria-pressed',String(s===key))}
+ const expanded=new Set([...el('list').querySelectorAll('details[open]')].map(d=>d.closest('article')));
+ const openKeys=new Set([...expanded].map(c=>c.dataset.key));
+ el('list').replaceChildren(...filtered.map(o=>card(o,openKeys)));
 }
-
-async function loadData(){
-  const statusLine = document.getElementById('statusLine');
-  if(!CONFIG.API_URL || CONFIG.API_URL.startsWith("PASTE_")){
-    statusLine.textContent = "⚠ 尚未連接後端 — 目前顯示示範資料，請依 Code.gs 說明部署後填入 API_URL";
-    statusLine.classList.add('err');
-    allOrders = SAMPLE_DATA;
-    render(allOrders);
-    renderKPI(allOrders);
-    return;
-  }
-  try{
-    statusLine.textContent = "更新中…";
-    statusLine.classList.remove('err');
-    const res = await fetch(CONFIG.API_URL);
-    if(!res.ok) throw new Error("HTTP " + res.status);
-    const data = await res.json();
-    if(data && data.error){
-      throw new Error(data.error);
-    }
-    const orders = Array.isArray(data) ? data : data.orders;
-    if(!Array.isArray(orders)){
-      throw new Error("後端回傳格式不是預期的工單清單");
-    }
-    allOrders = orders;
-    render(allOrders);
-    renderKPI(allOrders);
-    statusLine.textContent = "最後更新：" + new Date().toLocaleTimeString('zh-TW', {hour12:false});
-  }catch(err){
-    statusLine.textContent = "⚠ 無法連接後端（" + err.message + "）— 顯示示範資料";
-    statusLine.classList.add('err');
-    allOrders = SAMPLE_DATA;
-    render(allOrders);
-    renderKPI(allOrders);
-  }
+function card(o,openKeys){
+ const a=node('article',undefined,'card');const [suggestion,color]=cfg.get(o.status);
+ a.dataset.key=JSON.stringify([o.no,o.title,o.item,o.owner]);
+ const top=node('div',undefined,'row');top.append(node('span',o.status+(o.otherStatus?' · '+o.otherStatus:''),'tag '+color));
+ if(o.no)top.append(node('span','工單 #'+o.no.replace(/^#/,''),'muted'));
+ a.append(top,node('h3',o.title||o.item||'未填標題'));
+ a.append(node('p',(o.owner?'負責：'+o.owner:'未填負責人')+(o.date?' · 日期：'+o.date:''),'muted'));
+ if(!closed(o)){const next=node('p',undefined,'next');next.append(node('b',o.nextAction?'下一步：':'建議下一步：'),document.createTextNode(o.nextAction||suggestion));a.append(next)}
+ if(o.item&&o.item!==o.title){const d=node('details');d.open=openKeys.has(a.dataset.key);d.append(node('summary','查看維修事項'),node('p',o.item,'details'));a.append(d)}
+ return a;
 }
-
-document.getElementById('search').addEventListener('input', () => render(allOrders));
-document.getElementById('refreshBtn').addEventListener('click', loadData);
-setInterval(loadData, CONFIG.REFRESH_MS);
-loadData();
+let request=0;
+el('import').addEventListener('change',async e=>{
+ const f=e.target.files[0];if(!f)return;const ticket=++request;
+ try{if(f.size>10*1024*1024)throw Error('請選擇 10 MB 以下的檔案。');
+ const raw=await f.text();if(ticket!==request)return;
+ const rows=parseFile(raw,f.name);if(rows.length>5000)throw Error('單次最多 5,000 筆，請先在 Notion 篩選。');
+ activate(rows,'local');
+ }catch(err){if(ticket===request)notice('匯入失敗：'+err.message+(mode?'；畫面仍保留上次載入的資料。':''),'error')}
+ finally{if(ticket===request)e.target.value=''}
+});
+el('filters').addEventListener('submit',e=>e.preventDefault());
+el('q').addEventListener('input',render);for(const id of ['status','owner','sort'])el(id).addEventListener('change',render);
+el('demo').addEventListener('click',()=>{request++;el('import').value='';activate(example,'demo')});
+el('clear').addEventListener('click',()=>{request++;orders=[];mode='';el('q').value='';for(const id of ['list','owner','status','metrics','count','empty'])el(id).replaceChildren();el('workspace').hidden=true;el('clear').hidden=true;el('import').value='';notice('工單已從這個分頁清除。')});
 </script>
 </body>
 </html>
